@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>বন্ধন - পরিবার ও বন্ধুদের সংযোগ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
+    * { box-sizing: border-box; }
+    body { font-family: 'Noto Sans Bengali', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .chat-scroll::-webkit-scrollbar { width: 5px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .reel-video { max-height: 70vh; object-fit: contain; background: #000; }
+    .media-preview { max-height: 180px; border-radius: 12px; }
+    .reaction-btn { transition: transform 0.15s; }
+    .reaction-btn:active { transform: scale(1.15); }
+    #mediaViewer { backdrop-filter: blur(8px); }
+    #callModal video { background: #111; }
+
+    @media (max-width: 640px) {
+      .messenger-layout { flex-direction: column !important; }
+      .messenger-list { width: 100% !important; max-height: 30vh; border-right: none !important; border-bottom: 1px solid #e2e8f0; }
+      .messenger-chat { width: 100% !important; height: 55vh !important; }
+      nav .text-xl { font-size: 1.15rem; }
+      .reaction-btn { font-size: 0.75rem; padding: 0.4rem 0.2rem; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <!-- AUTH -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-center text-white">
+        <h1 class="text-3xl font-bold">বন্ধন</h1>
+        <p class="text-blue-100 mt-1 text-sm">পরিবার, বন্ধু ও আত্মীয়দের সংযোগ</p>
+      </div>
+      <div class="p-6">
+        <div id="loginBox">
+          <h2 class="text-xl font-semibold mb-4 text-center">লগইন করুন</h2>
+          <input id="loginEmail" type="email" placeholder="ইমেইল" class="w-full border rounded-lg px-4 py-2.5 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500" value="superadmin@bondhon.com" />
+          <input id="loginPass" type="password" placeholder="পাসওয়ার্ড" class="w-full border rounded-lg px-4 py-2.5 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" value="SuperAdmin@123" />
+          <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg">লগইন</button>
+          <p class="text-center text-sm mt-4 text-slate-600">অ্যাকাউন্ট নেই? <a href="javascript:void(0)" onclick="showRegister()" class="text-blue-600 font-medium">রেজিস্টার করুন</a></p>
+        </div>
+        <div id="registerBox" class="hidden">
+          <h2 class="text-xl font-semibold mb-4 text-center">নতুন অ্যাকাউন্ট</h2>
+          <input id="regName" type="text" placeholder="আপনার নাম" class="w-full border rounded-lg px-4 py-2.5 mb-3" />
+          <input id="regEmail" type="email" placeholder="ইমেইল" class="w-full border rounded-lg px-4 py-2.5 mb-3" />
+          <input id="regPass" type="password" placeholder="পাসওয়ার্ড" class="w-full border rounded-lg px-4 py-2.5 mb-4" />
+          <button onclick="register()" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 rounded-lg">রেজিস্টার</button>
+          <p class="text-center text-sm mt-4 text-slate-600">আগে থেকে আছেন? <a href="javascript:void(0)" onclick="showLogin()" class="text-blue-600 font-medium">লগইন করুন</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="mainApp" class="hidden">
+    <nav class="bg-white shadow-sm sticky top-0 z-40">
+      <div class="max-w-6xl mx-auto px-3 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl sm:text-2xl font-bold text-blue-600">বন্ধন</span>
+          <span id="userRoleBadge" class="text-xs px-2 py-0.5 rounded-full text-white font-medium"></span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button onclick="showSection('feed')" class="p-2 rounded-full hover:bg-slate-100" title="ফিড"><i class="fas fa-home"></i></button>
+          <button onclick="showSection('reels')" class="p-2 rounded-full hover:bg-slate-100" title="রিলস"><i class="fas fa-film"></i></button>
+          <button onclick="showSection('friends')" class="p-2 rounded-full hover:bg-slate-100" title="বন্ধু"><i class="fas fa-user-friends"></i></button>
+          <button onclick="showSection('messenger')" class="p-2 rounded-full hover:bg-slate-100" title="মেসেঞ্জার"><i class="fas fa-comment-dots"></i></button>
+          <button onclick="showSection('groups')" class="p-2 rounded-full hover:bg-slate-100" title="গ্রুপ"><i class="fas fa-users"></i></button>
+          <button id="adminBtn" onclick="showSection('admin')" class="p-2 rounded-full hover:bg-slate-100 hidden" title="অ্যাডমিন"><i class="fas fa-shield-alt text-amber-600"></i></button>
+          <button onclick="logout()" class="p-2 rounded-full hover:bg-red-50 text-red-600" title="লগআউট"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="max-w-3xl mx-auto px-3 py-5">
+      <!-- FEED -->
+      <section id="feedSection">
+        <div class="bg-white rounded-2xl shadow-sm p-4 mb-4">
+          <textarea id="postContent" rows="2" placeholder="কী ভাবছেন?" class="w-full border-0 focus:outline-none resize-none text-sm"></textarea>
+          <div id="mediaPreviewBox" class="hidden mt-3 relative">
+            <img id="imgPreview" class="media-preview hidden max-w-full" />
+            <video id="videoPreview" class="media-preview hidden max-w-full" controls></video>
+            <button onclick="clearMedia()" class="absolute top-2 right-2 bg-black/60 text-white w-8 h-8 rounded-full"><i class="fas fa-times"></i></button>
+            <p id="mediaInfo" class="text-xs text-slate-500 mt-1"></p>
+          </div>
+          <div class="flex justify-between items-center mt-3">
+            <div class="flex gap-3">
+              <label class="cursor-pointer text-blue-600 text-sm flex items-center gap-1"><i class="fas fa-image"></i> ছবি (১-৪টা)
+                <input type="file" id="imageInput" accept="image/*" multiple class="hidden" onchange="handleImageSelect(event)" /></label>
+              <label class="cursor-pointer text-purple-600 text-sm flex items-center gap-1"><i class="fas fa-video"></i> ভিডিও
+                <input type="file" id="videoInput" accept="video/*" class="hidden" onchange="handleVideoSelect(event)" /></label>
+            </div>
+            <button onclick="createPost()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-1.5 rounded-full text-sm font-medium">পোস্ট করুন</button>
+          </div>
+        </div>
+        <div id="postsContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- REELS -->
+      <section id="reelsSection" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm p-4 mb-4 text-center">
+          <h2 class="font-semibold text-lg"><i class="fas fa-film text-purple-600 mr-2"></i>রিলস</h2>
+          <p class="text-sm text-slate-500">ভিডিও পোস্ট র‍্যান্ডমভাবে</p>
+        </div>
+        <div id="reelsContainer" class="space-y-6"></div>
+      </section>
+
+      <!-- FRIENDS -->
+      <section id="friendsSection" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm p-4">
+          <h2 class="text-lg font-semibold mb-4">বন্ধু ব্যবস্থাপনা</h2>
+          <div id="friendRequests" class="space-y-3 mb-6"></div>
+          <h3 class="font-medium text-slate-600 mb-3">আপনার বন্ধুরা</h3>
+          <div id="friendsList" class="space-y-3"></div>
+          <h3 class="font-medium text-slate-600 mt-6 mb-3">সব ইউজার</h3>
+          <div id="allUsersList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- MESSENGER -->
+      <section id="messengerSection" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="height: 75vh;">
+          <div class="flex h-full messenger-layout">
+            <div class="w-2/5 border-r overflow-y-auto chat-scroll messenger-list" id="chatList"></div>
+            <div class="w-3/5 flex flex-col messenger-chat">
+              <div id="chatHeader" class="p-3 border-b bg-slate-50 flex items-center justify-between">
+                <span class="font-medium text-sm" id="chatHeaderName">একজনকে সিলেক্ট করুন</span>
+                <div id="chatActions" class="hidden flex gap-2">
+                  <button onclick="startVideoCall()" class="p-2 rounded-full bg-green-100 text-green-700 hover:bg-green-200" title="ভিডিও কল"><i class="fas fa-video"></i></button>
+                </div>
+              </div>
+              <div id="chatMessages" class="flex-1 overflow-y-auto p-3 space-y-2 chat-scroll"></div>
+              <div id="chatMediaPreview" class="hidden px-3 pt-2">
+                <div class="relative inline-block">
+                  <img id="chatImgPreview" class="max-h-24 rounded-lg hidden" />
+                  <video id="chatVideoPreview" class="max-h-24 rounded-lg hidden" controls></video>
+                  <button onclick="clearChatMedia()" class="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 rounded-full text-xs"><i class="fas fa-times"></i></button>
+                </div>
+              </div>
+              <div class="p-3 border-t flex gap-2 items-center">
+                <label class="cursor-pointer text-blue-600 p-2 hover:bg-blue-50 rounded-full" title="ছবি পাঠান">
+                  <i class="fas fa-image"></i>
+                  <input type="file" id="chatImageInput" accept="image/*" class="hidden" onchange="handleChatImage(event)" />
+                </label>
+                <label class="cursor-pointer text-purple-600 p-2 hover:bg-purple-50 rounded-full" title="ভিডিও পাঠান">
+                  <i class="fas fa-video"></i>
+                  <input type="file" id="chatVideoInput" accept="video/*" class="hidden" onchange="handleChatVideo(event)" />
+                </label>
+                <input id="chatInput" type="text" placeholder="মেসেজ লিখুন..." class="flex-1 border rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" onkeypress="if(event.key==='Enter')sendMessage()" />
+                <button onclick="sendMessage()" class="bg-blue-600 text-white w-10 h-10 rounded-full flex items-center justify-center"><i class="fas fa-paper-plane"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GROUPS -->
+      <section id="groupsSection" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm p-4">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-semibold">গ্রুপ</h2>
+            <button onclick="document.getElementById('createGroupBox').classList.toggle('hidden')" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm">+ নতুন</button>
+          </div>
+          <div id="createGroupBox" class="hidden mb-4 p-4 bg-slate-50 rounded-xl">
+            <input id="groupName" type="text" placeholder="গ্রুপের নাম" class="w-full border rounded-lg px-3 py-2 mb-2 text-sm" />
+            <button onclick="createGroup()" class="bg-green-600 text-white px-4 py-1.5 rounded-lg text-sm">তৈরি করুন</button>
+          </div>
+          <div id="groupsList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN -->
+      <section id="adminSection" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm p-4">
+          <h2 class="text-lg font-semibold mb-1 flex items-center gap-2"><i class="fas fa-shield-alt text-amber-600"></i> অ্যাডমিন প্যানেল</h2>
+          <p class="text-sm text-slate-500 mb-4" id="adminLevelText"></p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            <div class="bg-blue-50 rounded-xl p-3 text-center"><p class="text-xl font-bold text-blue-700" id="statUsers">0</p><p class="text-xs text-slate-600">ইউজার</p></div>
+            <div class="bg-green-50 rounded-xl p-3 text-center"><p class="text-xl font-bold text-green-700" id="statVerified">0</p><p class="text-xs text-slate-600">ভেরিফাইড</p></div>
+            <div class="bg-purple-50 rounded-xl p-3 text-center"><p class="text-xl font-bold text-purple-700" id="statPosts">0</p><p class="text-xs text-slate-600">পোস্ট</p></div>
+            <div class="bg-pink-50 rounded-xl p-3 text-center"><p class="text-xl font-bold text-pink-700" id="statVideos">0</p><p class="text-xs text-slate-600">ভিডিও</p></div>
+          </div>
+          <div class="flex gap-2 mb-4 overflow-x-auto text-sm">
+            <button onclick="adminTab('users')" id="tabUsers" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white">ইউজার</button>
+            <button onclick="adminTab('posts')" id="tabPosts" class="px-3 py-1.5 rounded-lg bg-slate-200">পোস্ট</button>
+            <button onclick="adminTab('chats')" id="tabChats" class="px-3 py-1.5 rounded-lg bg-slate-200">চ্যাট</button>
+            <button onclick="adminTab('perms')" id="tabPerms" class="px-3 py-1.5 rounded-lg bg-slate-200 hidden">পারমিশন</button>
+          </div>
+          <div id="adminUsersList" class="space-y-3 max-h-[55vh] overflow-y-auto"></div>
+          <div id="adminPostsList" class="space-y-3 max-h-[55vh] overflow-y-auto hidden"></div>
+          <div id="adminChatsList" class="space-y-3 max-h-[55vh] overflow-y-auto hidden"></div>
+          <div id="adminPermsList" class="space-y-3 max-h-[55vh] overflow-y-auto hidden"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MEDIA VIEWER -->
+  <div id="mediaViewer" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4" onclick="closeMediaViewer()">
+    <button class="absolute top-4 right-4 text-white text-3xl z-10" onclick="closeMediaViewer()"><i class="fas fa-times"></i></button>
+    <img id="viewerImg" class="max-w-full max-h-[90vh] rounded-lg hidden" onclick="event.stopPropagation()" />
+    <video id="viewerVideo" class="max-w-full max-h-[90vh] rounded-lg hidden" controls onclick="event.stopPropagation()"></video>
+  </div>
+
+  <!-- VIDEO CALL MODAL -->
+  <div id="callModal" class="fixed inset-0 bg-black/95 z-50 hidden flex flex-col items-center justify-center p-4">
+    <div class="text-white text-center mb-4">
+      <p class="text-lg font-medium" id="callStatus">কল সংযুক্ত হচ্ছে...</p>
+      <p class="text-sm opacity-70" id="callWithName"></p>
+    </div>
+    <div class="relative w-full max-w-md aspect-video bg-slate-900 rounded-2xl overflow-hidden mb-6">
+      <video id="localVideo" class="absolute bottom-3 right-3 w-28 h-20 object-cover rounded-lg border-2 border-white z-10" autoplay muted playsinline></video>
+      <div id="remotePlaceholder" class="w-full h-full flex items-center justify-center text-white">
+        <div class="text-center">
+          <i class="fas fa-user text-6xl opacity-30 mb-3"></i>
+          <p class="text-sm opacity-60">রিমোট ভিডিও (ডেমো মোড)</p>
+          <p class="text-xs opacity-40 mt-1">আসল পিয়ার-টু-পিয়ার কলের জন্য WebRTC সার্ভার প্রয়োজন</p>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-6">
+      <button onclick="toggleMute()" id="muteBtn" class="w-14 h-14 rounded-full bg-slate-700 text-white flex items-center justify-center text-xl"><i class="fas fa-microphone"></i></button>
+      <button onclick="endVideoCall()" class="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center text-2xl"><i class="fas fa-phone-slash"></i></button>
+      <button onclick="toggleCam()" id="camBtn" class="w-14 h-14 rounded-full bg-slate-700 text-white flex items-center justify-center text-xl"><i class="fas fa-video"></i></button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bondhon_v6';
+    let memoryData = null;
+    let pendingMediaList = [];
+    let pendingChatMedia = null;
+    let localStream = null;
+    let isMuted = false;
+    let isCamOff = false;
+
+    // মিডিয়া ডেটা মেমরিতে রাখার স্টোর (localStorage-এ যাবে না)
+    const mediaStore = {};
+
+    function canUseStorage() {
+      try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; } catch(e){ return false; }
+    }
+
+    function getData() {
+      if (memoryData) return memoryData;
+      const def = {
+        users: [{
+          id:'super1', name:'সুপার অ্যাডমিন', email:'superadmin@bondhon.com', password:'SuperAdmin@123',
+          role:'superadmin', verified:true,
+          avatar:'https://ui-avatars.com/api/?name=Super+Admin&background=f59e0b&color=fff',
+          friends:[], friendRequests:[],
+          permissions:{canVerify:true,canDeletePost:true,canDeleteUser:true,canViewChats:true,canManageAdmin:true},
+          createdAt:new Date().toISOString()
+        }],
+        posts:[], messages:[], groups:[]
+      };
+      if (canUseStorage()) {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) { try { return JSON.parse(raw); } catch(e){} }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+        return def;
+      }
+      memoryData = def; return memoryData;
+    }
+
+    function saveData(d) {
+      try {
+        const lightweight = JSON.parse(JSON.stringify(d));
+        lightweight.posts.forEach(p => {
+          if (p.media) {
+            p.media = p.media.map(m => ({ type: m.type, name: m.name || '', data: '[media]' }));
+          }
+          if (p.mediaData) p.mediaData = '[media]';
+        });
+        lightweight.messages.forEach(m => {
+          if (m.mediaData) m.mediaData = '[media]';
+        });
+        if (canUseStorage()) localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
+        else memoryData = d;
+      } catch(e) {
+        console.warn('localStorage সংরক্ষণ ব্যর্থ, শুধু মেমরি ডেটা ব্যবহার:', e);
+        memoryData = d;
+      }
+    }
+
+    let data = getData();
+    let currentUser = null;
+    let currentChatUserId = null;
+
+    function resizeImage(file, maxW, quality) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleImageSelect(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      // ৪টার বেশি হলে কনফার্মেশন
+      if (files.length > 4) {
+        const ok = confirm(`আপনি ${files.length}টা ছবি সিলেক্ট করেছেন। একসাথে সর্বোচ্চ ৪টা ছবি আপলোড করা যাবে। প্রথম ৪টা নেবেন?`);
+        if (!ok) { e.target.value = ''; return; }
+      }
+
+      const toProcess = files.slice(0, 4);
+
+      pendingMediaList = [];
+      document.getElementById('mediaInfo').textContent = 'ছবি প্রসেস হচ্ছে...';
+      document.getElementById('mediaPreviewBox').classList.remove('hidden');
+
+      for (const file of toProcess) {
+        const dataUrl = await resizeImage(file, 900, 0.70);
+        pendingMediaList.push({ type: 'image', data: dataUrl, name: file.name });
+      }
+      showMediaPreview();
+      e.target.value = '';
+    }
+
+    async function handleVideoSelect(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      document.getElementById('mediaInfo').textContent = `ভিডিও লোড হচ্ছে (${sizeMB} MB)...`;
+      document.getElementById('mediaPreviewBox').classList.remove('hidden');
+      pendingMediaList = [];
+
+      if (file.size > 50 * 1024 * 1024) {
+        const ok = confirm(`ভিডিও ${sizeMB} MB — খুব বড়। তবুও চালিয়ে যাবেন?`);
+        if (!ok) { e.target.value = ''; return; }
+      }
+
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingMediaList = [{
+          type: 'video',
+          data: ev.target.result,
+          name: file.name,
+          sizeMB: sizeMB
+        }];
+        showMediaPreview();
+      };
+      reader.onerror = () => alert('ভিডিও লোড করতে সমস্যা হয়েছে');
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function showMediaPreview() {
+      const box = document.getElementById('mediaPreviewBox');
+      const imgP = document.getElementById('imgPreview');
+      const vidP = document.getElementById('videoPreview');
+      box.classList.remove('hidden');
+      imgP.classList.add('hidden');
+      vidP.classList.add('hidden');
+      const oldGrid = document.getElementById('multiPreviewGrid');
+      if (oldGrid) oldGrid.remove();
+
+      if (!pendingMediaList.length) return;
+
+      if (pendingMediaList.length === 1 && pendingMediaList[0].type === 'video') {
+        const m = pendingMediaList[0];
+        vidP.src = m.data;
+        vidP.muted = false;
+        vidP.volume = 1;
+        vidP.classList.remove('hidden');
+        document.getElementById('mediaInfo').textContent = 'ভিডিও প্রস্তুত • ' + (m.name || '') + (m.sizeMB ? ` (${m.sizeMB}MB)` : '');
+      } else if (pendingMediaList.length === 1) {
+        imgP.src = pendingMediaList[0].data;
+        imgP.classList.remove('hidden');
+        document.getElementById('mediaInfo').textContent = 'ছবি অটো রিসাইজ হয়েছে • ' + pendingMediaList[0].name;
+      } else if (pendingMediaList.length === 2) {
+        const grid = document.createElement('div');
+        grid.id = 'multiPreviewGrid';
+        grid.className = 'grid gap-2 mt-2 grid-cols-2';
+        pendingMediaList.forEach(m => {
+          const im = document.createElement('img');
+          im.src = m.data;
+          im.className = 'w-full h-48 object-cover rounded-lg cursor-pointer';
+          im.onclick = () => openMediaViewer('image', m.data);
+          grid.appendChild(im);
+        });
+        box.insertBefore(grid, document.getElementById('mediaInfo'));
+        document.getElementById('mediaInfo').textContent = '২টা ছবি প্রস্তুত';
+      } else {
+        const grid = document.createElement('div');
+        grid.id = 'multiPreviewGrid';
+        grid.className = 'grid gap-2 mt-2 grid-cols-2';
+        pendingMediaList.forEach(m => {
+          const im = document.createElement('img');
+          im.src = m.data;
+          im.className = 'w-full h-32 object-cover rounded-lg cursor-pointer';
+          im.onclick = () => openMediaViewer('image', m.data);
+          grid.appendChild(im);
+        });
+        box.insertBefore(grid, document.getElementById('mediaInfo'));
+        document.getElementById('mediaInfo').textContent = pendingMediaList.length + 'টা ছবি অটো রিসাইজ হয়েছে';
+      }
+    }
+
+    function clearMedia() {
+      pendingMediaList = [];
+      document.getElementById('mediaPreviewBox').classList.add('hidden');
+      document.getElementById('imgPreview').src = '';
+      document.getElementById('videoPreview').src = '';
+      const oldGrid = document.getElementById('multiPreviewGrid');
+      if (oldGrid) oldGrid.remove();
+    }
+
+    async function handleChatImage(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const dataUrl = await resizeImage(file, 700, 0.68);
+      pendingChatMedia = { type:'image', data:dataUrl };
+      showChatMediaPreview(); e.target.value = '';
+    }
+
+    async function handleChatVideo(e) {
+      const file = e.target.files[0]; if (!file) return;
+      if (file.size > 30 * 1024 * 1024) {
+        const ok = confirm('ভিডিও বড়। তবুও পাঠাবেন?');
+        if (!ok) { e.target.value = ''; return; }
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingChatMedia = { type: 'video', data: ev.target.result };
+        showChatMediaPreview();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function showChatMediaPreview() {
+      const box = document.getElementById('chatMediaPreview');
+      const img = document.getElementById('chatImgPreview');
+      const vid = document.getElementById('chatVideoPreview');
+      box.classList.remove('hidden'); img.classList.add('hidden'); vid.classList.add('hidden');
+      if (pendingChatMedia.type === 'image') { img.src = pendingChatMedia.data; img.classList.remove('hidden'); }
+      else { vid.src = pendingChatMedia.data; vid.classList.remove('hidden'); }
+    }
+
+    function clearChatMedia() {
+      pendingChatMedia = null;
+      document.getElementById('chatMediaPreview').classList.add('hidden');
+      document.getElementById('chatImgPreview').src = '';
+      document.getElementById('chatVideoPreview').src = '';
+    }
+
+    function openMediaViewer(type, src) {
+      const viewer = document.getElementById('mediaViewer');
+      const img = document.getElementById('viewerImg');
+      const vid = document.getElementById('viewerVideo');
+      img.classList.add('hidden'); vid.classList.add('hidden');
+      if (type === 'image') {
+        img.src = src;
+        img.classList.remove('hidden');
+      } else {
+        vid.src = src;
+        vid.muted = false;
+        vid.volume = 1.0;
+        vid.defaultMuted = false;
+        vid.classList.remove('hidden');
+        setTimeout(() => { vid.muted = false; vid.volume = 1.0; }, 200);
+      }
+      viewer.classList.remove('hidden');
+    }
+
+    function closeMediaViewer() {
+      document.getElementById('mediaViewer').classList.add('hidden');
+      document.getElementById('viewerImg').src = '';
+      const v = document.getElementById('viewerVideo');
+      v.pause();
+      v.src = '';
+      v.muted = false;
+    }
+
+    function showRegister(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('registerBox').classList.remove('hidden'); }
+    function showLogin(){ document.getElementById('registerBox').classList.add('hidden'); document.getElementById('loginBox').classList.remove('hidden'); }
+
+    function register() {
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const password = document.getElementById('regPass').value;
+      if (!name||!email||!password) return alert('সব ঘর পূরণ করুন');
+      if (data.users.find(u=>u.email===email)) return alert('ইমেইল ইতিমধ্যে ব্যবহৃত');
+      data.users.push({
+        id:'u'+Date.now(), name, email, password, role:'user', verified:false,
+        avatar:'https://ui-avatars.com/api/?name='+encodeURIComponent(name)+'&background=3b82f6&color=fff',
+        friends:[], friendRequests:[],
+        permissions:{canVerify:false,canDeletePost:false,canDeleteUser:false,canViewChats:false,canManageAdmin:false},
+        createdAt:new Date().toISOString()
+      });
+      saveData(data); alert('রেজিস্ট্রেশন সফল!'); showLogin();
+      document.getElementById('loginEmail').value = email;
+    }
+
+    function login() {
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPass').value;
+      const user = data.users.find(u => u.email===email && u.password===password);
+      if (!user) return alert('ভুল ইমেইল বা পাসওয়ার্ড');
+      currentUser = user;
+      if (!currentUser.permissions) {
+        currentUser.permissions = currentUser.role==='superadmin'
+          ? {canVerify:true,canDeletePost:true,canDeleteUser:true,canViewChats:true,canManageAdmin:true}
+          : {canVerify:false,canDeletePost:false,canDeleteUser:false,canViewChats:false,canManageAdmin:false};
+      }
+      startApp();
+    }
+
+    function logout() {
+      currentUser = null; pendingMediaList = []; pendingChatMedia = null;
+      endVideoCall();
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      showLogin();
+    }
+
+    function startApp() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      const badge = document.getElementById('userRoleBadge');
+      if (currentUser.role==='superadmin') {
+        badge.textContent='সুপার অ্যাডমিন'; badge.className='text-xs px-2 py-0.5 rounded-full text-white font-medium bg-gradient-to-r from-amber-500 to-red-500';
+        document.getElementById('adminBtn').classList.remove('hidden');
+      } else if (currentUser.role==='admin') {
+        badge.textContent='অ্যাডমিন'; badge.className='text-xs px-2 py-0.5 rounded-full text-white font-medium bg-amber-500';
+        document.getElementById('adminBtn').classList.remove('hidden');
+      } else if (currentUser.verified) {
+        badge.textContent='✓ ভেরিফাইড'; badge.className='text-xs px-2 py-0.5 rounded-full text-white font-medium bg-blue-500';
+        document.getElementById('adminBtn').classList.add('hidden');
+      } else {
+        badge.textContent=''; badge.className=''; document.getElementById('adminBtn').classList.add('hidden');
+      }
+      showSection('feed');
+    }
+
+    function showSection(name) {
+      ['feed','reels','friends','messenger','groups','admin'].forEach(s=>{
+        const el=document.getElementById(s+'Section'); if(el) el.classList.add('hidden');
+      });
+      const t=document.getElementById(name+'Section'); if(t) t.classList.remove('hidden');
+      if(name==='feed') renderPosts();
+      if(name==='reels') renderReels();
+      if(name==='friends') renderFriends();
+      if(name==='messenger') renderChatList();
+      if(name==='groups') renderGroups();
+      if(name==='admin'){ adminTab('users'); renderAdmin(); }
+    }
+
+    function createPost() {
+      const content = document.getElementById('postContent').value.trim();
+      if (!content && !pendingMediaList.length) return alert('টেক্সট বা মিডিয়া দিন');
+      const postId = 'p'+Date.now();
+      const mediaItems = pendingMediaList.map(m => ({ type: m.type, data: m.data, name: m.name || '' }));
+
+      mediaStore[postId] = mediaItems;
+
+      data.posts.unshift({
+        id: postId,
+        authorId: currentUser.id,
+        content: content || '',
+        media: mediaItems.map(m => ({ type: m.type, data: '[media]', name: m.name || '' })),
+        mediaType: mediaItems.length === 1 ? mediaItems[0].type : (mediaItems.length ? 'image' : null),
+        mediaData: '[media]',
+        reactions: { like:[], love:[], care:[], angry:[] },
+        createdAt: new Date().toISOString()
+      });
+      saveData(data);
+      document.getElementById('postContent').value = '';
+      clearMedia();
+      renderPosts();
+    }
+
+    function renderPosts() {
+      const box = document.getElementById('postsContainer');
+      if (!data.posts.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center text-slate-500">এখনো কোনো পোস্ট নেই</div>';
+        return;
+      }
+      box.innerHTML = data.posts.map(post => {
+        const author = data.users.find(u=>u.id===post.authorId)||{name:'Unknown',avatar:'',verified:false};
+        if (!post.reactions) post.reactions = { like: post.likes||[], love:[], care:[], angry:[] };
+        const myReaction = Object.keys(post.reactions).find(r => post.reactions[r].includes(currentUser.id));
+        const canDelete = currentUser.role==='superadmin' || (currentUser.role==='admin'&&currentUser.permissions?.canDeletePost) || post.authorId===currentUser.id;
+
+        let mediaItems = mediaStore[post.id] || [];
+        if (!mediaItems.length && post.media && post.media.length) {
+          mediaItems = post.media.map(m => ({ type: m.type, data: m.data === '[media]' ? '' : m.data }));
+        }
+
+        let mediaHtml = '';
+        if (mediaItems.length === 1) {
+          const m = mediaItems[0];
+          if (m.type === 'image' && m.data) {
+            mediaHtml = `<img src="${m.data}" class="w-full rounded-xl mt-2 max-h-[420px] object-cover cursor-pointer" loading="lazy" onclick="openMediaViewer('image', this.src)" />`;
+          } else if (m.type === 'video' && m.data) {
+            mediaHtml = `<div class="relative mt-2 rounded-xl overflow-hidden bg-black">
+              <video src="${m.data}" class="w-full max-h-[420px]" controls playsinline
+                onplay="this.muted=false;this.volume=1"></video>
+            </div>`;
+          }
+        } else if (mediaItems.length === 2) {
+          // ২টা ছবি → ২ কলামে বড়, ক্লিক ছাড়াই পুরো ছবি
+          mediaHtml = `<div class="grid grid-cols-2 gap-1 mt-2 rounded-xl overflow-hidden">
+            ${mediaItems.slice(0,2).map(m => `<img src="${m.data}" class="w-full h-56 object-cover cursor-pointer" onclick="openMediaViewer('image', this.src)" />`).join('')}
+          </div>`;
+        } else if (mediaItems.length >= 3) {
+          // ৩/৪টা ছবি → ২×২ গ্রিড
+          mediaHtml = `<div class="grid grid-cols-2 gap-1 mt-2 rounded-xl overflow-hidden">
+            ${mediaItems.slice(0,4).map(m => `<img src="${m.data}" class="w-full h-40 object-cover cursor-pointer" onclick="openMediaViewer('image', this.src)" />`).join('')}
+          </div>`;
+        }
+
+        const reactIcons = { like:'👍', love:'❤️', care:'🤗', angry:'😠' };
+        let reactSummary = '';
+        Object.keys(post.reactions).forEach(r => {
+          if (post.reactions[r].length) reactSummary += `<span class="text-sm">${reactIcons[r]}${post.reactions[r].length}</span> `;
+        });
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm p-4">
+            <div class="flex items-center gap-3 mb-2">
+              <img src="${author.avatar}" class="w-10 h-10 rounded-full object-cover" onerror="this.src='https://ui-avatars.com/api/?name=U'" />
+              <div class="flex-1">
+                <p class="font-semibold text-sm">${author.name} ${author.verified?'<i class="fas fa-check-circle text-blue-500 text-xs"></i>':''}</p>
+                <p class="text-xs text-slate-500">${new Date(post.createdAt).toLocaleString('bn-BD')}</p>
+              </div>
+              ${canDelete?`<button onclick="deletePost('${post.id}')" class="text-red-500 text-sm"><i class="fas fa-trash"></i></button>`:''}
+            </div>
+            ${post.content?`<p class="text-slate-800 text-sm mb-2 whitespace-pre-wrap">${post.content}</p>`:''}
+            ${mediaHtml}
+            <div class="mt-2 text-xs text-slate-500">${reactSummary || ''}</div>
+            <div class="mt-2 flex gap-1 border-t pt-2">
+              <button onclick="react('${post.id}','like')" class="reaction-btn flex-1 py-1.5 rounded-lg text-sm hover:bg-slate-50 ${myReaction==='like'?'bg-blue-50 text-blue-600':''}">👍 লাইক</button>
+              <button onclick="react('${post.id}','love')" class="reaction-btn flex-1 py-1.5 rounded-lg text-sm hover:bg-slate-50 ${myReaction==='love'?'bg-red-50 text-red-500':''}">❤️ লাভ</button>
+              <button onclick="react('${post.id}','care')" class="reaction-btn flex-1 py-1.5 rounded-lg text-sm hover:bg-slate-50 ${myReaction==='care'?'bg-yellow-50 text-yellow-600':''}">🤗 কেয়ার</button>
+              <button onclick="react('${post.id}','angry')" class="reaction-btn flex-1 py-1.5 rounded-lg text-sm hover:bg-slate-50 ${myReaction==='angry'?'bg-orange-50 text-orange-600':''}">😠 এংরি</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function react(postId, type) {
+      const post = data.posts.find(p=>p.id===postId);
+      if (!post) return;
+      if (!post.reactions) post.reactions = {like:[],love:[],care:[],angry:[]};
+      Object.keys(post.reactions).forEach(r => {
+        post.reactions[r] = post.reactions[r].filter(id => id !== currentUser.id);
+      });
+      post.reactions[type].push(currentUser.id);
+      saveData(data);
+      renderPosts();
+    }
+
+    function deletePost(id) {
+      if (!confirm('পোস্ট ডিলিট করবেন?')) return;
+      data.posts = data.posts.filter(p=>p.id!==id);
+      delete mediaStore[id];
+      saveData(data); renderPosts();
+      if (!document.getElementById('adminSection').classList.contains('hidden')) renderAdmin();
+    }
+
+    function renderReels() {
+      const videos = data.posts.filter(p => {
+        if (p.media && p.media.length) return p.media.some(m => m.type === 'video');
+        return p.mediaType === 'video' && p.mediaData;
+      });
+      const shuffled = [...videos].sort(() => Math.random() - 0.5);
+      const box = document.getElementById('reelsContainer');
+      if (!shuffled.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-10 text-center text-slate-500"><i class="fas fa-film text-4xl mb-3 text-slate-300"></i><p>এখনো কোনো রিলস নেই</p></div>';
+        return;
+      }
+      box.innerHTML = shuffled.map(post => {
+        const author = data.users.find(u => u.id === post.authorId) || { name: 'Unknown', avatar: '' };
+        let videoSrc = '';
+        const stored = mediaStore[post.id];
+        if (stored) {
+          const v = stored.find(m => m.type === 'video');
+          if (v) videoSrc = v.data;
+        }
+        if (!videoSrc && post.media) {
+          const v = post.media.find(m => m.type === 'video');
+          if (v && v.data !== '[media]') videoSrc = v.data;
+        }
+        if (!videoSrc) return '';
+        return `<div class="bg-black rounded-2xl overflow-hidden shadow-lg">
+          <video src="${videoSrc}" class="reel-video w-full" controls playsinline loop
+            onplay="this.muted=false;this.volume=1"></video>
+          <div class="p-3 text-white bg-gradient-to-t from-black/80">
+            <div class="flex items-center gap-2"><img src="${author.avatar}" class="w-8 h-8 rounded-full" /><span class="text-sm font-medium">${author.name}</span></div>
+            ${post.content ? `<p class="text-sm mt-1 opacity-90">${post.content}</p>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderFriends() {
+      const reqs = currentUser.friendRequests||[];
+      document.getElementById('friendRequests').innerHTML = reqs.length ? reqs.map(uid=>{
+        const u=data.users.find(x=>x.id===uid); if(!u) return '';
+        return `<div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+          <div class="flex items-center gap-3"><img src="${u.avatar}" class="w-10 h-10 rounded-full"/><span class="font-medium text-sm">${u.name}</span></div>
+          <div class="flex gap-2">
+            <button onclick="acceptFriend('${uid}')" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs">গ্রহণ</button>
+            <button onclick="rejectFriend('${uid}')" class="bg-slate-300 px-3 py-1 rounded-lg text-xs">বাতিল</button>
+          </div></div>`;
+      }).join('') : '<p class="text-sm text-slate-500">কোনো অনুরোধ নেই</p>';
+
+      const friends = (currentUser.friends||[]).map(id=>data.users.find(u=>u.id===id)).filter(Boolean);
+      document.getElementById('friendsList').innerHTML = friends.length ? friends.map(u=>`
+        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+          <div class="flex items-center gap-3"><img src="${u.avatar}" class="w-10 h-10 rounded-full"/><span class="font-medium text-sm">${u.name}</span></div>
+          <button onclick="openChat('${u.id}')" class="text-blue-600"><i class="fas fa-comment"></i></button>
+        </div>`).join('') : '<p class="text-sm text-slate-500">এখনো কোনো বন্ধু নেই</p>';
+
+      const others = data.users.filter(u=>u.id!==currentUser.id && !(currentUser.friends||[]).includes(u.id));
+      document.getElementById('allUsersList').innerHTML = others.map(u=>{
+        const sent = (u.friendRequests||[]).includes(currentUser.id);
+        return `<div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+          <div class="flex items-center gap-3"><img src="${u.avatar}" class="w-10 h-10 rounded-full"/><span class="font-medium text-sm">${u.name}</span></div>
+          <button onclick="sendFriendRequest('${u.id}')" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-lg text-xs" ${sent?'disabled':''}>${sent?'পাঠানো':'বন্ধু যোগ'}</button>
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">আর কেউ নেই</p>';
+    }
+
+    function sendFriendRequest(toId) {
+      const toUser = data.users.find(u=>u.id===toId); if(!toUser) return;
+      if(!toUser.friendRequests) toUser.friendRequests=[];
+      if(toUser.friendRequests.includes(currentUser.id)) return;
+      toUser.friendRequests.push(currentUser.id); saveData(data); alert('অনুরোধ পাঠানো হয়েছে'); renderFriends();
+    }
+
+    function acceptFriend(fromId) {
+      currentUser.friendRequests = (currentUser.friendRequests||[]).filter(id=>id!==fromId);
+      if(!currentUser.friends) currentUser.friends=[];
+      currentUser.friends.push(fromId);
+      const fromUser = data.users.find(u=>u.id===fromId);
+      if(fromUser){ if(!fromUser.friends) fromUser.friends=[]; fromUser.friends.push(currentUser.id); }
+      data.users[data.users.findIndex(u=>u.id===currentUser.id)] = currentUser;
+      saveData(data); renderFriends();
+    }
+
+    function rejectFriend(fromId) {
+      currentUser.friendRequests = (currentUser.friendRequests||[]).filter(id=>id!==fromId);
+      data.users[data.users.findIndex(u=>u.id===currentUser.id)] = currentUser;
+      saveData(data); renderFriends();
+    }
+
+    function renderChatList() {
+      const friends = (currentUser.friends||[]).map(id=>data.users.find(u=>u.id===id)).filter(Boolean);
+      document.getElementById('chatList').innerHTML = friends.map(u=>`
+        <div onclick="openChat('${u.id}')" class="flex items-center gap-3 p-3 hover:bg-slate-50 cursor-pointer border-b ${currentChatUserId===u.id?'bg-blue-50':''}">
+          <img src="${u.avatar}" class="w-9 h-9 rounded-full"/><span class="font-medium text-sm truncate">${u.name}</span>
+        </div>`).join('') || '<p class="p-4 text-sm text-slate-500">প্রথমে বন্ধু যোগ করুন</p>';
+    }
+
+    function openChat(uid) {
+      currentChatUserId = uid;
+      showSection('messenger');
+      renderChatList();
+      const user = data.users.find(u=>u.id===uid);
+      document.getElementById('chatHeaderName').textContent = user ? user.name : 'চ্যাট';
+      document.getElementById('chatActions').classList.remove('hidden');
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const box = document.getElementById('chatMessages');
+      if (!currentChatUserId) {
+        box.innerHTML = '<p class="text-center text-slate-500 mt-10 text-sm">একজনকে সিলেক্ট করুন</p>';
+        return;
+      }
+      const msgs = data.messages.filter(m =>
+        (m.from===currentUser.id && m.to===currentChatUserId) ||
+        (m.from===currentChatUserId && m.to===currentUser.id)
+      ).sort((a,b)=>new Date(a.time)-new Date(b.time));
+
+      box.innerHTML = msgs.map(m => {
+        const isMe = m.from === currentUser.id;
+        let mediaData = m.mediaData;
+        if (mediaData === '[media]' || !mediaData) {
+          const stored = mediaStore[m.id];
+          if (stored) mediaData = stored.data;
+        }
+        let content = '';
+        if (m.mediaType === 'image' && mediaData && mediaData !== '[media]') {
+          content = `<img src="${mediaData}" class="max-w-[200px] rounded-lg cursor-pointer" onclick="openMediaViewer('image', this.src)" />`;
+          if (m.text) content += `<p class="mt-1 text-sm">${m.text}</p>`;
+        } else if (m.mediaType === 'video' && mediaData && mediaData !== '[media]') {
+          content = `<video src="${mediaData}" class="max-w-[220px] rounded-lg" controls playsinline
+            onplay="this.muted=false;this.volume=1"></video>`;
+          if (m.text) content += `<p class="mt-1 text-sm">${m.text}</p>`;
+        } else {
+          content = m.text || '';
+        }
+        return `<div class="flex ${isMe?'justify-end':'justify-start'}">
+          <div class="max-w-[80%] px-3 py-2 rounded-2xl text-sm ${isMe?'bg-blue-600 text-white':'bg-slate-200'}">
+            ${content}
+            <div class="text-[10px] opacity-70 mt-1">${new Date(m.time).toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'})}</div>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-center text-slate-500 mt-10 text-sm">কোনো মেসেজ নেই</p>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage() {
+      if (!currentChatUserId) return alert('প্রথমে একজনকে সিলেক্ট করুন');
+      const text = document.getElementById('chatInput').value.trim();
+      if (!text && !pendingChatMedia) return;
+      const msgId = 'm'+Date.now();
+      if (pendingChatMedia) {
+        mediaStore[msgId] = { data: pendingChatMedia.data, type: pendingChatMedia.type };
+      }
+      data.messages.push({
+        id: msgId,
+        from: currentUser.id,
+        to: currentChatUserId,
+        text: text || '',
+        mediaType: pendingChatMedia ? pendingChatMedia.type : null,
+        mediaData: pendingChatMedia ? '[media]' : null,
+        time: new Date().toISOString()
+      });
+      saveData(data);
+      document.getElementById('chatInput').value = '';
+      clearChatMedia();
+      renderMessages();
+    }
+
+    async function startVideoCall() {
+      if (!currentChatUserId) return;
+      const user = data.users.find(u=>u.id===currentChatUserId);
+      document.getElementById('callWithName').textContent = user ? user.name : '';
+      document.getElementById('callStatus').textContent = 'কল সংযুক্ত হচ্ছে...';
+      document.getElementById('callModal').classList.remove('hidden');
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById('localVideo').srcObject = localStream;
+        document.getElementById('callStatus').textContent = 'কল চলছে (লোকাল প্রিভিউ)';
+      } catch (err) {
+        document.getElementById('callStatus').textContent = 'ক্যামেরা/মাইক অ্যাক্সেস পাওয়া যায়নি';
+        console.warn(err);
+      }
+    }
+
+    function endVideoCall() {
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      document.getElementById('localVideo').srcObject = null;
+      document.getElementById('callModal').classList.add('hidden');
+      isMuted = false; isCamOff = false;
+      document.getElementById('muteBtn').innerHTML = '<i class="fas fa-microphone"></i>';
+      document.getElementById('camBtn').innerHTML = '<i class="fas fa-video"></i>';
+    }
+
+    function toggleMute() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+      document.getElementById('muteBtn').innerHTML = isMuted ? '<i class="fas fa-microphone-slash"></i>' : '<i class="fas fa-microphone"></i>';
+    }
+
+    function toggleCam() {
+      if (!localStream) return;
+      isCamOff = !isCamOff;
+      localStream.getVideoTracks().forEach(t => t.enabled = !isCamOff);
+      document.getElementById('camBtn').innerHTML = isCamOff ? '<i class="fas fa-video-slash"></i>' : '<i class="fas fa-video"></i>';
+    }
+
+    function createGroup() {
+      const name = document.getElementById('groupName').value.trim();
+      if (!name) return alert('গ্রুপের নাম দিন');
+      data.groups.push({ id:'g'+Date.now(), name, creatorId:currentUser.id, members:[currentUser.id], createdAt:new Date().toISOString() });
+      saveData(data);
+      document.getElementById('groupName').value='';
+      document.getElementById('createGroupBox').classList.add('hidden');
+      renderGroups();
+    }
+
+    function renderGroups() {
+      document.getElementById('groupsList').innerHTML = data.groups.map(g=>{
+        const isMember = g.members.includes(currentUser.id);
+        return `<div class="p-4 bg-slate-50 rounded-xl flex justify-between items-center">
+          <div><p class="font-semibold text-sm">${g.name}</p><p class="text-xs text-slate-500">${g.members.length} সদস্য</p></div>
+          ${isMember?'<span class="text-green-600 text-xs">সদস্য</span>':`<button onclick="joinGroup('${g.id}')" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs">যোগ দিন</button>`}
+        </div>`;
+      }).join('') || '<p class="text-slate-500 text-sm">কোনো গ্রুপ নেই</p>';
+    }
+
+    function joinGroup(gid) {
+      const g = data.groups.find(x=>x.id===gid);
+      if (g && !g.members.includes(currentUser.id)) { g.members.push(currentUser.id); saveData(data); renderGroups(); }
+    }
+
+    function adminTab(tab) {
+      ['users','posts','chats','perms'].forEach(t=>{
+        document.getElementById('admin'+t.charAt(0).toUpperCase()+t.slice(1)+'List').classList.add('hidden');
+        document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).className='px-3 py-1.5 rounded-lg bg-slate-200';
+      });
+      document.getElementById('admin'+tab.charAt(0).toUpperCase()+tab.slice(1)+'List').classList.remove('hidden');
+      document.getElementById('tab'+tab.charAt(0).toUpperCase()+tab.slice(1)).className='px-3 py-1.5 rounded-lg bg-blue-600 text-white';
+      if(tab==='users') renderAdminUsers();
+      if(tab==='posts') renderAdminPosts();
+      if(tab==='chats') renderAdminChats();
+      if(tab==='perms') renderAdminPerms();
+    }
+
+    function renderAdmin() {
+      const isSuper = currentUser.role==='superadmin';
+      document.getElementById('adminLevelText').textContent = isSuper ? 'সুপার অ্যাডমিন — সম্পূর্ণ কন্ট্রোল' : 'অ্যাডমিন — নির্দিষ্ট পারমিশন অনুযায়ী';
+      document.getElementById('statUsers').textContent = data.users.length;
+      document.getElementById('statVerified').textContent = data.users.filter(u=>u.verified).length;
+      document.getElementById('statPosts').textContent = data.posts.length;
+      document.getElementById('statVideos').textContent = data.posts.filter(p=>p.mediaType==='video').length;
+      document.getElementById('tabPerms').classList.toggle('hidden', !isSuper);
+      renderAdminUsers();
+    }
+
+    function renderAdminUsers() {
+      const isSuper = currentUser.role==='superadmin';
+      const canVerify = isSuper || currentUser.permissions?.canVerify;
+      const canDeleteUser = isSuper || currentUser.permissions?.canDeleteUser;
+      document.getElementById('adminUsersList').innerHTML = data.users.map(u=>{
+        if(u.id===currentUser.id) return '';
+        return `<div class="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl">
+          <div class="flex items-center gap-3">
+            <img src="${u.avatar}" class="w-10 h-10 rounded-full"/>
+            <div><p class="font-medium text-sm">${u.name} ${u.verified?'<i class="fas fa-check-circle text-blue-500"></i>':''}</p>
+            <p class="text-xs text-slate-500">${u.email} • ${u.role}</p></div>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${canVerify?`<button onclick="toggleVerify('${u.id}')" class="text-xs px-2 py-1 rounded ${u.verified?'bg-blue-100 text-blue-700':'bg-slate-200'}">${u.verified?'আনভেরিফাই':'ভেরিফাই'}</button>`:''}
+            ${isSuper?`<select onchange="changeRole('${u.id}',this.value)" class="text-xs border rounded px-1">
+              <option value="user" ${u.role==='user'?'selected':''}>ইউজার</option>
+              <option value="admin" ${u.role==='admin'?'selected':''}>অ্যাডমিন</option>
+              <option value="superadmin" ${u.role==='superadmin'?'selected':''}>সুপার</option>
+            </select>`:''}
+            ${canDeleteUser?`<button onclick="deleteUser('${u.id}')" class="text-xs px-2 py-1 rounded bg-red-100 text-red-700">ডিলিট</button>`:''}
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">কোনো ইউজার নেই</p>';
+    }
+
+    function renderAdminPosts() {
+      const canDelete = currentUser.role==='superadmin' || currentUser.permissions?.canDeletePost;
+      document.getElementById('adminPostsList').innerHTML = data.posts.map(p=>{
+        const author = data.users.find(u=>u.id===p.authorId);
+        let media = '';
+        const stored = mediaStore[p.id];
+        if (stored && stored.length) {
+          const m = stored[0];
+          if (m.type === 'image') media = `<img src="${m.data}" class="w-20 h-20 object-cover rounded-lg mt-1 cursor-pointer" onclick="openMediaViewer('image', this.src)"/>`;
+          if (m.type === 'video') media = `<video src="${m.data}" class="w-28 h-20 object-cover rounded-lg mt-1" controls
+            onplay="this.muted=false;this.volume=1"></video>`;
+        } else if (p.mediaData && p.mediaData !== '[media]') {
+          if (p.mediaType === 'image') media = `<img src="${p.mediaData}" class="w-20 h-20 object-cover rounded-lg mt-1 cursor-pointer" onclick="openMediaViewer('image', this.src)"/>`;
+          if (p.mediaType === 'video') media = `<video src="${p.mediaData}" class="w-28 h-20 object-cover rounded-lg mt-1" controls
+            onplay="this.muted=false;this.volume=1"></video>`;
+        }
+        return `<div class="p-3 bg-slate-50 rounded-xl">
+          <div class="flex justify-between">
+            <div class="flex-1"><p class="text-sm font-medium">${author?author.name:'Unknown'}</p>
+            <p class="text-xs text-slate-600 truncate">${p.content||'(মিডিয়া)'}</p>${media}</div>
+            ${canDelete?`<button onclick="deletePost('${p.id}')" class="text-red-500 ml-2"><i class="fas fa-trash"></i></button>`:''}
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">কোনো পোস্ট নেই</p>';
+    }
+
+    function renderAdminChats() {
+      if (currentUser.role!=='superadmin' && !currentUser.permissions?.canViewChats) {
+        document.getElementById('adminChatsList').innerHTML = '<p class="text-sm text-red-500 p-4">চ্যাট দেখার পারমিশন নেই</p>';
+        return;
+      }
+      const convos = {};
+      data.messages.forEach(m=>{
+        const key = [m.from,m.to].sort().join('_');
+        if(!convos[key]) convos[key]=[];
+        convos[key].push(m);
+      });
+      document.getElementById('adminChatsList').innerHTML = Object.keys(convos).map(key=>{
+        const msgs = convos[key].sort((a,b)=>new Date(a.time)-new Date(b.time));
+        const u1=data.users.find(u=>u.id===msgs[0].from);
+        const u2=data.users.find(u=>u.id===msgs[0].to);
+        return `<div class="p-3 bg-slate-50 rounded-xl mb-2">
+          <p class="text-sm font-medium mb-2">${u1?.name||'?'} ↔ ${u2?.name||'?'}</p>
+          <div class="space-y-1 max-h-40 overflow-y-auto text-xs">
+            ${msgs.slice(-12).map(m=>{
+              const sender=data.users.find(u=>u.id===m.from);
+              let txt = m.text || '';
+              if(m.mediaType) txt = `[${m.mediaType}] ` + txt;
+              return `<div class="bg-white p-2 rounded"><b>${sender?.name}:</b> ${txt}</div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">কোনো চ্যাট নেই</p>';
+    }
+
+    function renderAdminPerms() {
+      if (currentUser.role!=='superadmin') return;
+      const admins = data.users.filter(u=>u.role==='admin');
+      document.getElementById('adminPermsList').innerHTML = admins.length ? admins.map(u=>{
+        const p = u.permissions||{};
+        return `<div class="p-4 bg-slate-50 rounded-xl">
+          <p class="font-medium mb-3">${u.name}</p>
+          <div class="space-y-2 text-sm">
+            <label class="flex items-center gap-2"><input type="checkbox" ${p.canVerify?'checked':''} onchange="setPerm('${u.id}','canVerify',this.checked)"/> ভেরিফাই</label>
+            <label class="flex items-center gap-2"><input type="checkbox" ${p.canDeletePost?'checked':''} onchange="setPerm('${u.id}','canDeletePost',this.checked)"/> পোস্ট ডিলিট</label>
+            <label class="flex items-center gap-2"><input type="checkbox" ${p.canDeleteUser?'checked':''} onchange="setPerm('${u.id}','canDeleteUser',this.checked)"/> ইউজার ডিলিট</label>
+            <label class="flex items-center gap-2"><input type="checkbox" ${p.canViewChats?'checked':''} onchange="setPerm('${u.id}','canViewChats',this.checked)"/> চ্যাট দেখা</label>
+          </div>
+        </div>`;
+      }).join('') : '<p class="text-sm text-slate-500">কোনো অ্যাডমিন নেই</p>';
+    }
+
+    function setPerm(uid,key,val) {
+      const u = data.users.find(x=>x.id===uid); if(!u) return;
+      if(!u.permissions) u.permissions={};
+      u.permissions[key]=val; saveData(data);
+    }
+
+    function toggleVerify(uid) {
+      if(currentUser.role!=='superadmin' && !currentUser.permissions?.canVerify) return alert('পারমিশন নেই');
+      const u=data.users.find(x=>x.id===uid); if(u){ u.verified=!u.verified; saveData(data); renderAdminUsers(); }
+    }
+
+    function changeRole(uid,role) {
+      if(currentUser.role!=='superadmin') return;
+      const u=data.users.find(x=>x.id===uid); if(u){
+        u.role=role;
+        if(role==='admin'||role==='superadmin') u.verified=true;
+        if(role==='admin'&&!u.permissions) u.permissions={canVerify:false,canDeletePost:false,canDeleteUser:false,canViewChats:false,canManageAdmin:false};
+        saveData(data); renderAdminUsers();
+      }
+    }
+
+    function deleteUser(uid) {
+      if(currentUser.role!=='superadmin' && !currentUser.permissions?.canDeleteUser) return alert('পারমিশন নেই');
+      if(!confirm('ইউজার ডিলিট করবেন?')) return;
+      data.users=data.users.filter(u=>u.id!==uid);
+      data.posts=data.posts.filter(p=>p.authorId!==uid);
+      data.messages=data.messages.filter(m=>m.from!==uid&&m.to!==uid);
+      data.users.forEach(u=>{
+        u.friends=(u.friends||[]).filter(id=>id!==uid);
+        u.friendRequests=(u.friendRequests||[]).filter(id=>id!==uid);
+      });
+      saveData(data); renderAdminUsers();
+    }
+
+    console.log('বন্ধন v6 লোড হয়েছে (৪+ ছবি কনফার্ম, ২/৪ গ্রিড ভিউ, ভিডিও সাউন্ড অন)');
+  </script>
+</body>
+</html>
